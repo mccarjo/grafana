@@ -1,0 +1,5 @@
+---
+grafana_port: 443
+grafana_admin_user: admin
+grafana_admin_password: admin
+Grafana_file: /etc/ansible/roles/grafana/files/grafana-enterprise_12.4.2_23531306697_linux_amd64.rpm

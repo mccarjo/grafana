@@ -1,0 +1,67 @@
+---
+- name: Install required packages
+  dnf:
+    name:
+      - dnf-plugins-core
+    state: present
+ 
+- name: Copy Grafana to server
+  copy:
+    src: "{{ Grafana_file }}"
+    dest: /tmp
+
+- name: Install Grafana
+  dnf:
+    name: /tmp/grafana-enterprise_12.4.2_23531306697_linux_amd64.rpm
+    state: present
+
+- name: Configure Grafana (basic settings)
+  lineinfile:
+    path: /etc/grafana/grafana.ini
+    regexp: '^;http_port ='
+    line: "http_port = {{ grafana_port }}"
+ 
+- name: Set admin user
+  lineinfile:
+    path: /etc/grafana/grafana.ini
+    regexp: '^;admin_user ='
+    line: "admin_user = {{ grafana_admin_user }}"
+ 
+- name: Set admin password
+  lineinfile:
+    path: /etc/grafana/grafana.ini
+    regexp: '^;admin_password ='
+    line: "admin_password = {{ grafana_admin_password }}"
+ 
+- name: Start and enable Grafana
+  systemd:
+    name: grafana-server
+    enabled: yes
+    state: started
+ 
+- name: Add port forward rule
+  command: >
+    firewall-cmd --permanent
+    --add-forward-port=port=443:proto=tcp:toport=3000
+
+- name: Reload firewall
+  command: firewall-cmd --reload	
+- name: Reload firewall
+  become: yes
+  command: firewall-cmd --reload
+
+- name: Provision datasource
+  copy:
+    dest: /etc/grafana/provisioning/datasources/prometheus.yml
+    content: |
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          type: prometheus
+          access: proxy
+          url: http://prometheus:443
+
+- name: Copy dashboard JSON
+  copy:
+    src: node_exporter.json
+    dest: /etc/grafana/provisioning/dashboards/node_exporter.json
